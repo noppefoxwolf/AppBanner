@@ -39,10 +39,10 @@ public struct AppBannerContentView<Icon: View, Title: View, Body: View, Accessor
             })
             .padding(12)
             .frame(minWidth: 150)
-            .overlay(alignment: .bottom) {
+            .overlay(alignment: .bottomLeading) {
                 if let progress {
                     ProgressView(progress)
-                        .progressViewStyle(.linear)
+                        .progressViewStyle(.trackOnlyLinear)
                         .labelsHidden()
                 }
             }
@@ -50,6 +50,9 @@ public struct AppBannerContentView<Icon: View, Title: View, Body: View, Accessor
         .frame(maxWidth: 300)
     }
 }
+
+
+
 
 private struct BannerContainer<Content: View>: View {
     @ViewBuilder
