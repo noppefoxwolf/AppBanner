@@ -45,6 +45,7 @@ struct ContentView: View {
             .buttonStyle(.bordered)
         }
         .padding()
+        .background(Image(.image).ignoresSafeArea())
     }
 }
 

@@ -51,9 +51,6 @@ public struct AppBannerContentView<Icon: View, Title: View, Body: View, Accessor
     }
 }
 
-
-
-
 private struct BannerContainer<Content: View>: View {
     @ViewBuilder
     let content: () -> Content
