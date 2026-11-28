@@ -26,7 +26,7 @@ public struct AppBannerContentView<Icon: View, Title: View, Body: View, Accessor
                         .foregroundStyle(.primary)
                         .font(.caption)
                         .bold()
-                        .lineLimit(1)
+                        .lineLimit(2)
                     
                     bodyText()
                         .foregroundStyle(.secondary)
