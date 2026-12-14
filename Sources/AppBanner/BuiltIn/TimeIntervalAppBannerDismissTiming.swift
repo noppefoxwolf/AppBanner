@@ -9,24 +9,24 @@ public final class TimeIntervalAppBannerDismissTiming: AppBannerDismissTiming {
         self.timeInterval = timeInterval
     }
 
+    @MainActor deinit {
+        stop()
+    }
+
     public override func start() {
         stop()
-        timer = Timer.scheduledTimer(withTimeInterval: timeInterval, repeats: false) { [weak self] _ in
+        let timer = Timer(timeInterval: timeInterval, repeats: false) { [weak self] _ in
             guard let self else { return }
             DispatchQueue.main.async {
-                self.delegate?.didFiredDismissTimingEvent(self)
+                self.dismissBanner()
             }
         }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
     }
 
     public override func stop() {
         timer?.invalidate()
         timer = nil
     }
-
-    public override func restart() {
-        stop()
-        start()
-    }
 }
-

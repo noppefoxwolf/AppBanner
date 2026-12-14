@@ -5,8 +5,7 @@ public final class ProgressAppBannerDismissTiming: AppBannerDismissTiming {
     public let progress: Progress
     public override var enabledDismissGesture: Bool { false }
 
-    private var fractionCompletedObservation: AnyCancellable?
-    private var isFinishedObservation: AnyCancellable?
+    private var cancellables: Set<AnyCancellable> = []
 
     public init(progress: Progress) {
         self.progress = progress
@@ -21,47 +20,50 @@ public final class ProgressAppBannerDismissTiming: AppBannerDismissTiming {
         // Clear previous observations just in case
         stop()
 
-        // If already finished, dismiss immediately
-        if progress.isFinished || progress.fractionCompleted >= 1.0 {
+        // If already finished or cancelled, dismiss immediately
+        if progress.isFinished || progress.isCancelled || progress.fractionCompleted >= 1.0 {
             dismissBanner()
             return
         }
 
         // Observe fractionCompleted to catch reaching 1.0
-        fractionCompletedObservation = progress
+        progress
             .publisher(for: \.fractionCompleted)
             .receive(on: DispatchQueue.main)
-            .sink(receiveValue: { [weak self] fractionCompleted in
+            .sink { [weak self] fractionCompleted in
                 guard let self else { return }
                 if fractionCompleted >= 1.0 {
                     self.dismissBanner()
                 }
-            })
+            }
+            .store(in: &cancellables)
 
         // Observe isFinished for explicit completion
-        isFinishedObservation = progress
+        progress
             .publisher(for: \.isFinished)
             .receive(on: DispatchQueue.main)
-            .sink(receiveValue: { [weak self] isFinished in
+            .sink { [weak self] isFinished in
                 guard let self else { return }
                 if isFinished {
                     self.dismissBanner()
                 }
-            })
-        
-        isFinishedObservation = progress
+            }
+            .store(in: &cancellables)
+
+        // Observe isCancelled for cancellation
+        progress
             .publisher(for: \.isCancelled)
             .receive(on: DispatchQueue.main)
-            .sink(receiveValue: { [weak self] isFinished in
+            .sink { [weak self] isCancelled in
                 guard let self else { return }
-                if isFinished {
+                if isCancelled {
                     self.dismissBanner()
                 }
-            })
+            }
+            .store(in: &cancellables)
     }
 
     public override func stop() {
-        fractionCompletedObservation = nil
-        isFinishedObservation = nil
+        cancellables.removeAll()
     }
 }
