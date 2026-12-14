@@ -2,12 +2,12 @@
 
 ![](.github/example.gif)
 
-A lightweight banner presenter for iOS that shows a small capsule-style card at the top of the foreground window. It is built with SwiftUI for content and UIKit for presentation, and ships with simple timing helpers for auto-dismiss behavior.
+A lightweight banner presenter for iOS that shows a small rounded card at the top of the foreground window. It is built with SwiftUI for content and UIKit for presentation, and ships with simple timing helpers for auto-dismiss behavior.
 
 ## Requirements
 - iOS 18.0 or later
 - Swift 6.2
-- Xcode 16.1 or later
+- Xcode 26 or later
 
 ## Installation (Swift Package Manager)
 Add the package in Xcode or include it in `Package.swift`:
@@ -59,14 +59,14 @@ func showProgressBanner(progress: Progress) {
 }
 ```
 
-`ProgressAppBannerDismissTiming` listens to `fractionCompleted` and `isFinished` and dismisses when either reaches completion. Swipe-to-dismiss is disabled for progress-driven banners by default.
+`ProgressAppBannerDismissTiming` listens to `fractionCompleted`, `isFinished`, and `isCancelled` and dismisses when any of them completes or cancels. Swipe-to-dismiss is disabled for progress-driven banners by default.
 
 ## Custom Dismiss Timing
 `AppBannerDismissTiming` is an open base class. Subclass it to implement alternative strategies (for example, listening to a Combine publisher). Call `dismissBanner()` on your timing object to remove the banner.
 
 ## Look and Feel
-- The content view uses a capsule mask with a material effect. On iOS 26 and later it uses `glassEffect`; earlier versions fall back to `.regularMaterial`.
-- Minimum size: 120×36 points, with vertical padding of 6 points.
+- The content view uses a rounded rectangle (24pt corner radius) with a material effect. On iOS 26 and later it uses `glassEffect`; earlier versions fall back to `.regularMaterial`.
+- Minimum width: 150 points (max width: 300 points), with 12 points of padding.
 
 ## Example App
 An example project is included in `Example.swiftpm`. It demonstrates:
