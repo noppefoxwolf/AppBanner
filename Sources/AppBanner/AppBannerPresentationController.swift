@@ -34,8 +34,10 @@ final class AppBannerPresentationController {
     }
 
     let id: String
-    let viewController: UIViewController
+    private let hostingController: UIHostingController<AnyView>
+    var viewController: UIViewController { hostingController }
     var dismissTiming: AppBannerDismissTiming
+    var onTap: (() -> Void)?
 
     weak var containerView: UIView?
     var topConstraint: NSLayoutConstraint?
@@ -48,24 +50,57 @@ final class AppBannerPresentationController {
         return panGestureRecognizer
     }()
 
+    private lazy var tapGesture: UITapGestureRecognizer = {
+        let tapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
+        tapGestureRecognizer.cancelsTouchesInView = false
+        return tapGestureRecognizer
+    }()
+
     init<ContentView: View>(
         id: String,
         _ contentView: ContentView,
-        dismissTiming: AppBannerDismissTiming
+        dismissTiming: AppBannerDismissTiming,
+        onTap: (() -> Void)? = nil
     ) {
         let hostingController = UIHostingController(
-            rootView: contentView
+            rootView: AnyView(contentView)
         )
         hostingController.view.backgroundColor = .clear
         hostingController.sizingOptions = .preferredContentSize
         hostingController.safeAreaRegions = []
         self.id = id
-        self.viewController = hostingController
+        self.hostingController = hostingController
         self.dismissTiming = dismissTiming
+        self.onTap = onTap
+    }
+
+    func update<ContentView: View>(
+        contentView: ContentView,
+        dismissTiming: AppBannerDismissTiming,
+        onTap: (() -> Void)?
+    ) {
+        guard state == .presenting || state == .presented else { return }
+
+        self.dismissTiming.stop()
+        self.dismissTiming.delegate = nil
+
+        hostingController.rootView = AnyView(contentView)
+        self.dismissTiming = dismissTiming
+        self.dismissTiming.delegate = self
+        self.onTap = onTap
+
+        if let view = hostingController.view {
+            updateGestureRecognizers(on: view)
+        }
+        containerView?.layoutIfNeeded()
+
+        if state == .presented {
+            self.dismissTiming.start()
+        }
     }
 
     func present(in view: UIView) {
-        guard state == .idle, let contentView = viewController.view else { return }
+        guard state == .idle, let contentView = hostingController.view else { return }
         state = .presenting
         containerView = view
         dismissTiming.delegate = self
@@ -94,8 +129,24 @@ final class AppBannerPresentationController {
         contentView.alpha = 0
         contentView.transform = .identity
         contentView.isUserInteractionEnabled = true
+        updateGestureRecognizers(on: contentView)
+    }
+
+    private func updateGestureRecognizers(on contentView: UIView) {
         if dismissTiming.enabledDismissGesture {
-            contentView.addGestureRecognizer(panGesture)
+            if !(contentView.gestureRecognizers?.contains(panGesture) ?? false) {
+                contentView.addGestureRecognizer(panGesture)
+            }
+        } else {
+            contentView.removeGestureRecognizer(panGesture)
+        }
+
+        if onTap != nil {
+            if !(contentView.gestureRecognizers?.contains(tapGesture) ?? false) {
+                contentView.addGestureRecognizer(tapGesture)
+            }
+        } else {
+            contentView.removeGestureRecognizer(tapGesture)
         }
     }
 
@@ -163,6 +214,7 @@ final class AppBannerPresentationController {
 
     private func cleanupAfterDismiss(_ contentView: UIView) {
         contentView.removeGestureRecognizer(panGesture)
+        contentView.removeGestureRecognizer(tapGesture)
         contentView.removeFromSuperview()
         activeAnimator = nil
         topConstraint = nil
@@ -171,11 +223,19 @@ final class AppBannerPresentationController {
         delegate?.didDisappearAppBannerController(self)
     }
 
+    @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
+        guard gesture.state == .ended,
+              state == .presented || state == .presenting,
+              let onTap else { return }
+        onTap()
+        dismiss()
+    }
+
     @objc private func handlePan(_ gesture: UIPanGestureRecognizer) {
         guard state == .presented,
               dismissTiming.enabledDismissGesture,
               let view = containerView,
-              let contentView = viewController.view,
+              let contentView = hostingController.view,
               let topConstraint else { return }
 
         let translationY = gesture.translation(in: view).y
@@ -216,7 +276,7 @@ final class AppBannerPresentationController {
     private func dismiss(initialVelocityY: CGFloat) {
         guard (state == .presented || state == .presenting),
               let view = containerView,
-              let contentView = viewController.view,
+              let contentView = hostingController.view,
               let top = topConstraint else { return }
 
         activeAnimator?.stopAnimation(true)
