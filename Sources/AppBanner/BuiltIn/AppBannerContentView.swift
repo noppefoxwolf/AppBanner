@@ -12,9 +12,23 @@ public struct AppBannerContentView<Icon: View, Title: View, Body: View, Accessor
     let bodyText: () -> Body
     
     @ViewBuilder
-    let accessory: (() -> Accessory)
+    let accessory: () -> Accessory
     
     let progress: Progress?
+
+    public init(
+        @ViewBuilder icon: @escaping () -> Icon,
+        @ViewBuilder titleText: @escaping () -> Title,
+        @ViewBuilder bodyText: @escaping () -> Body,
+        @ViewBuilder accessory: @escaping () -> Accessory,
+        progress: Progress? = nil
+    ) {
+        self.icon = icon
+        self.titleText = titleText
+        self.bodyText = bodyText
+        self.accessory = accessory
+        self.progress = progress
+    }
     
     public var body: some View {
         BannerContainer {
@@ -44,6 +58,7 @@ public struct AppBannerContentView<Icon: View, Title: View, Body: View, Accessor
                     ProgressView(progress)
                         .progressViewStyle(.trackOnlyLinear)
                         .labelsHidden()
+                        .padding(.horizontal, 16)
                 }
             }
         }
